@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Slot Machine 4 Rulli</title>
+<style>
+  /* Reset e base */
+  * {
+    box-sizing: border-box;
+  }
+  body, html {
+    margin: 0; padding: 0;
+    height: 100%;
+    background: #111;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #eee;
+    overflow-x: hidden;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+    background: linear-gradient(135deg, #0a0a0a 0%, #222 100%);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  /* Slot machine container */
+  #slot-machine {
+    position: relative;
+    width: 90vw;
+    max-width: 900px;
+    height: 500px;
+    background: #222;
+    border-radius: 20px;
+    box-shadow: 0 0 30px #0f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  /* Rulli */
+  .reels {
+    display: flex;
+    justify-content: center;
+    flex-grow: 1;
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+  .reel {
+    background: #000;
+    border: 3px solid #0f0;
+    border-radius: 15px;
+    width: 18%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: inset 0 0 10px #0f0;
+  }
+  .symbol {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+  }
+  .symbol img {
+    max-width: 80%;
+    max-height: 80%;
+    user-select: none;
+  }
+  /* Pulsante Gira */
+  #spin-btn {
+    background: #0f0;
+    border: none;
+    color: #000;
+    font-weight: bold;
+    font-size: 1.5rem;
+    padding: 15px 40px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    user-select: none;
+  }
+  #spin-btn:disabled {
+    background: #444;
+    cursor: not-allowed;
+  }
+  #spin-btn:hover:not(:disabled) {
+    background: #2ecc40;
+  }
+  /* Info e saldo */
+  #info {
+    margin-top: 15px;
+    font-size: 1.2rem;
+    display: flex;
+    justify-content: space-between;
+    width: 90%;
+    max-width: 900px;
+  }
+  #balance, #points, #bet-display {
+    font-weight: bold;
+    color: #0f0;
+  }
+  /* Bottone impostazioni */
+  #settings-btn {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: #222;
+    border: 2px solid #0f0;
+    color: #0f0;
+    padding: 8px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+    user-select: none;
+    transition: background 0.3s ease;
+  }
+  #settings-btn:hover {
+    background: #0f0;
+    color: #000;
+  }
+  /* Modale */
+  #modal-bg {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+  #modal {
+    background: #111;
+    border: 3px solid #0f0;
+    border-radius: 20px;
+    padding: 30px 40px;
+    max-width: 400px;
+    text-align: center;
+    color: #eee;
+  }
+  #modal h2 {
+    margin-bottom: 20px;
+  }
+  .modal-btn {
+    background: #0f0;
+    border: none;
+    color: #000;
+    font-weight: bold;
+    font-size: 1.2rem;
+    padding: 12px 25px;
+    margin: 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.3s ease;
+  }
+  .modal-btn:hover {
+    background: #2ecc40;
+  }
+  /* Impostazioni modale */
+  #settings-modal {
+    display: none;
+  }
+  #settings-modal.active {
+    display: block;
+  }
+  #settings-modal .modal-btn {
+    margin: 10px 5px;
+  }
+  /* Messaggio risultato */
+  #result-msg {
+    margin-top: 15px;
+    font-size: 1.3rem;
+    font-weight: bold;
+    min-height: 2em;
+    color: #0f0;
+  }
+  /* Responsive */
+  @media (max-width: 600px) {
+    #slot-machine {
+      height: 400px;
+      width: 95vw;
+    }
+    #spin-btn {
+      font-size: 1.2rem;
+      padding: 12px 30px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="slot-machine">
+    <button id="settings-btn" title="Impostazioni">Impostazioni</button>
+    <div class="reels" id="reels">
+      <!-- Rulli generati da JS -->
+    </div>
+    <button id="spin-btn" disabled>Gira</button>
+    <div id="info">
+      <div>Saldo: <span id="balance">0</span> €</div>
+      <div>Punti: <span id="points">0</span></div>
+      <div>BET: <span id="bet-display">25</span></div>
+    </div>
+    <div id="result-msg"></div>
+  </div>
+</div>
+
+<!-- Modale inserimento soldi -->
+<div id="modal-bg">
+  <div id="modal">
+    <h2>Quanto vuoi inserire nella slot machine?</h2>
+    <button class="modal-btn" data-value="1">1€</button>
+    <button class="modal-btn" data-value="2">2€</button>
+  </div>
+</div>
+
+<!-- Modale impostazioni BET -->
+<div id="modal-bg-settings" style="display:none;">
+  <div id="modal" style="max-width: 300px;">
+    <h2>Imposta il BET</h2>
+    <button class="modal-btn bet-btn" data-bet="25">25</button>
+    <button class="modal-btn bet-btn" data-bet="50">50</button>
+    <button class="modal-btn bet-btn" data-bet="100">100</button>
+  </div>
+</div>
+
+<script>
+  // Immagini simboli
+  const symbols = [
+    {name: 'Coca-Cola', img: 'coca_cola.png'},
+    {name: 'Monster', img: 'monster.png', wild: true},
+    {name: 'Red Bull', img: 'red_bull.png'},
+    {name: 'Sprite', img: 'sprite.png'}
+  ];
+
+  const reelsCount = 4;
+  const symbolsPerReel = 3;
+
+  // Stato gioco
+  let balance = 0; // euro inseriti
+  let points = 0;  // punti accumulati
+  let bet = 25;    // valore BET iniziale
+  let spinning = false;
+
+  // DOM
+  const reelsContainer = document.getElementById('reels');
+  const spinBtn = document.getElementById('spin-btn');
+  const balanceSpan = document.getElementById('balance');
+  const pointsSpan = document.getElementById('points');
+  const betDisplay = document.getElementById('bet-display');
+  const resultMsg = document.getElementById('result-msg');
+  const modalBg = document.getElementById('modal-bg');
+  const modalBtns = modalBg.querySelectorAll('.modal-btn');
+  const settingsBtn = document.getElementById('settings-btn');
+  const modalSettingsBg = document.getElementById('modal-bg-settings');
+  const betBtns = modalSettingsBg.querySelectorAll('.bet-btn');
+
+  // Inizializza rulli con simboli casuali
+  function initReels() {
+    reelsContainer.innerHTML = '';
+    for (let i = 0; i < reelsCount; i++) {
+      const reelDiv = document.createElement('div');
+      reelDiv.classList.add('reel');
+      reelsContainer.appendChild(reelDiv);
+      for (let j = 0; j < symbolsPerReel; j++) {
+        const symDiv = document.createElement('div');
+        symDiv.classList.add('symbol');
+        const img = document.createElement('img');
+        img.src = symbols[Math.floor(Math.random() * symbols.length)].img;
+        img.alt = 'Simbolo';
+        symDiv.appendChild(img);
+        reelDiv.appendChild(symDiv);
+      }
+    }
+  }
+
+  // Aggiorna display saldo e punti
+  function updateDisplay() {
+    balanceSpan.textContent = balance.toFixed(2);
+    pointsSpan.textContent = points;
+    betDisplay.textContent = bet;
+  }
+
+  // Funzione per far girare i rulli
+  function spinReels() {
+    if (spinning) return;
+    if (balance < bet / 100) {
+      alert('Saldo insufficiente per puntare.');
+      return;
+    }
+    spinning = true;
+    spinBtn.disabled = true;
+    resultMsg.textContent = '';
+    balance -= bet / 100; // sottrai euro in base al bet (es. 25 = 0.25€)
+    updateDisplay();
+
+    let spinCount = 0;
+    const maxSpins = 20;
+    const spinInterval = setInterval(() => {
+      reelsContainer.childNodes.forEach((reelDiv, i) => {
+        reelDiv.childNodes.forEach((symDiv, j) => {
+          const sym = symbols[Math.floor(Math.random() * symbols.length)];
+          symDiv.firstChild.src = sym.img;
+          symDiv.firstChild.alt = sym.name;
+        });
+      });
+      spinCount++;
+      if (spinCount >= maxSpins) {
+        clearInterval(spinInterval);
+        spinning = false;
+        spinBtn.disabled = false;
+        checkWin();
+      }
+    }, 100);
+  }
+
+  // Controlla vincite sulla linea centrale (indice 1)
+  function checkWin() {
+    // Prendi simboli centrali di ogni rullo
+    const middleSymbols = [];
+    reelsContainer.childNodes.forEach(reelDiv => {
+      const symDiv = reelDiv.childNodes[1];
+      const imgSrc = symDiv.firstChild.src;
+      const sym = symbols.find(s => imgSrc.includes(s.img));
+      middleSymbols.push(sym);
+    });
+
+    // Funzione per verificare combinazioni con WILD
+    function isWinningCombo(symbolsArr) {
+      // Conta simboli diversi da WILD
+      const filtered = symbolsArr.filter(s => !s.wild);
+      if (filtered.length === 0) return true; // tutti WILD = vincita
+      const first = filtered[0];
+      return filtered.every(s => s.name === first.name);
+    }
+
+    if (isWinningCombo(middleSymbols)) {
+      // Calcolo vincita: punti guadagnati = BET * 10
+      const winPoints = bet * 10;
+      points += winPoints;
+      resultMsg.textContent = `Hai vinto ${winPoints} punti! 🎉`;
+      updateDisplay();
+    } else {
+      resultMsg.textContent = 'Nessuna vincita, riprova!';
+    }
+  }
+
+  // Gestione modale iniziale inserimento soldi
+  modalBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = parseFloat(btn.getAttribute('data-value'));
+      balance = val;
+      points = 0;
+      updateDisplay();
+      modalBg.style.display = 'none';
+      spinBtn.disabled = false;
+      initReels();
+    });
+  });
+
+  // Gestione bottone impostazioni
+  settingsBtn.addEventListener('click', () => {
+    modalSettingsBg.style.display = 'flex';
+  });
+
+  // Gestione selezione BET
+  betBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      bet = parseInt(btn.getAttribute('data-bet'));
+      updateDisplay();
+      modalSettingsBg.style.display = 'none';
+    });
+  });
+
+  // Avvio iniziale
+  updateDisplay();
+
+  spinBtn.addEventListener('click', spinReels);
+</script>
+
+</body>
+</html>
